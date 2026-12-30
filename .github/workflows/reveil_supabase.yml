@@ -1,0 +1,36 @@
+# Garde la base du classement éveillée : Supabase met en pause les projets
+# gratuits trop peu utilisés. Ce fichier la fait lire quatre fois par jour.
+#
+# À placer dans le dépôt GitHub du jeu, exactement ici :
+#     .github/workflows/reveil_supabase.yml
+#
+# Il lit une ligne par table et n'écrit rien. Si la base ne répond pas, la tâche
+# échoue et GitHub prévient par e-mail : c'est le signe qu'elle est en pause.
+
+name: Réveil de la base Supabase
+
+on:
+  schedule:
+    - cron: "17 5,11,16,20 * * *"   # heures UTC
+  workflow_dispatch:                # bouton « Run workflow » pour lancer à la main
+
+permissions: {}
+
+jobs:
+  reveil:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      URL: https://ehvqbazxulvjooeyxatu.supabase.co
+      # Clé publique, la même que dans le jeu : lecture et ajout de scores seulement
+      CLE: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVodnFiYXp4dWx2am9vZXl4YXR1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI0Nzk2NzAsImV4cCI6MjA5ODA1NTY3MH0.BYZJDmqRAeUIkfveIP85H4VXHMOtV7nESi9VdVkVjyo
+    steps:
+      - name: Lire le classement
+        run: |
+          for table in parties challenge_scores campaign_scores; do
+            curl --fail --silent --show-error --output /dev/null \
+              --retry 4 --retry-delay 15 --retry-all-errors --max-time 30 \
+              -H "apikey: $CLE" -H "Authorization: Bearer $CLE" \
+              "$URL/rest/v1/$table?select=*&limit=1"
+            echo "$table : ok"
+          done
